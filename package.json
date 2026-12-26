@@ -1,0 +1,30 @@
+{
+  "name": "chaizi-game",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @chaizi/web",
+    "dev:web": "npm run dev -w @chaizi/web",
+    "dev:api": "npm run dev -w @chaizi/api",
+    "build": "npm run build -w @chaizi/web",
+    "preview": "npm run preview -w @chaizi/web",
+    "test": "npm run test -w @chaizi/core && npm run test -w @chaizi/data && npm run test -w @chaizi/api",
+    "typecheck": "npm run typecheck -w @chaizi/core && npm run typecheck -w @chaizi/data && npm run typecheck -w @chaizi/api && npm run typecheck -w @chaizi/web",
+    "data": "python3 tools/emit_data.py",
+    "e2e": "node tests/e2e.mjs",
+    "tour": "node tests/visual-tour.mjs",
+    "shots": "node tests/screenshots.mjs",
+    "icons": "python3 tools/make_icons.py"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "5.9.3"
+  }
+}

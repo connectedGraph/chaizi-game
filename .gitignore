@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+.vite/
+apps/api/data/
+tools/.cache/
+tools/review/
+tools/__pycache__/
+tests/shots/
+*.log
+.DS_Store

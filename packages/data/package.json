@@ -1,0 +1,19 @@
+{
+  "name": "@chaizi/data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./levels.json": "./data/levels.json",
+    "./glyphs.json": "./data/glyphs.json",
+    "./collection.json": "./data/collection.json"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@chaizi/core": "*"
+  }
+}
