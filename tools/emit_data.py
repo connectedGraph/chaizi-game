@@ -39,7 +39,7 @@ EXTRA_DAILY = [
 ]
 
 # components that are structures rather than everyday characters
-RADICALS = set('亻刂冂丷亼氺肀彐耂疋疒衤彳纟艹冫宀冖亠阝辶扌氵犭饣礻攵罒囗厶勹尢尙耒龹㔾乚乂卄丄丩卩')
+RADICALS = set('亻刂冂丷亼氺肀彐耂疋疒衤彳纟艹冫宀冖亠阝辶扌氵犭饣礻攵罒囗厶勹尢尙耒龹㔾乚乂卄丄丩卩廾')
 
 def alt_runs(alt):
     return [list(x) for x in alt] if isinstance(alt[0], tuple) else [list(alt)]

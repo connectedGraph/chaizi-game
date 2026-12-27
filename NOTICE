@@ -5,5 +5,5 @@ Copyright (c) 2026 connectedGraph
 
 packages/data 与 tools 生成的字形轮廓、笔画中线、拼音、英文释义与部件拆分数据派生自
 skishore/makemeahanzi（图形部分：Arphic Public License；词典部分：LGPL-3.0-or-later）
-与 cjkvi/cjkvi-ids（基于 CHISE IDS Database，按其分发条款），不适用 MIT 许可。
+与 cjkvi/cjkvi-ids（基于 CHISE IDS Database，按其分发条款）、yi-bai/ids（MIT 许可，仅用于备选 IDS 与变体展开）生成，不适用 MIT 许可。
 派生数据的再分发须遵守上述上游许可，许可原文见 packages/data/licenses/。

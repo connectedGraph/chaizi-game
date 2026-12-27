@@ -56,11 +56,11 @@ Web 端经 Vite 的 `/api` 代理访问（开发服与预览服均配置）。�
 
 输入：21 句短语。输出：`packages/data/data/{levels,glyphs,collection}.json`。
 
-1. **数据载入**：`tools/build_levels.py` 读取三份原始数据：`dictionary.txt`（make-me-a-hanzi，含拼音、释义与主要部件拆分）、`graphics.txt`（每字笔画 SVG 轮廓与中线折线）、`ids.txt`（cjkvi-ids，CHISE IDS）。
-2. **拆分候选**：`tools/build_data.py` 对每个字取 cjkvi 与 make-me-a-hanzi 的全部 IDS 候选，按「叶子笔画数是否全部已知且和等于整字笔画数」排序打分，优先采用能完整解释笔画数的候选（同分取 cjkvi）。
+1. **数据载入**：`tools/build_levels.py` 读取四份原始数据：`dictionary.txt`（make-me-a-hanzi，含拼音、释义与主要部件拆分）、`graphics.txt`（每字笔画 SVG 轮廓与中线折线）、`ids.txt`（cjkvi-ids，CHISE IDS）、`ids_lv1.txt`（yi-bai/ids，备选 IDS 与变体拆法）。
+2. **拆分候选与两趟合并**：`tools/build_data.py` 对每个字取 cjkvi 与 make-me-a-hanzi 的全部 IDS 候选，按「叶子笔画数是否全部已知且和等于整字笔画数」排序打分，优先采用能完整解释笔画数的候选（同分取 cjkvi）；这一基线趟的结果原样保留。第二趟在候选后追加 yi-bai 的 IDS，并对其中的未知叶字符按 yi-bai 自身 IDS 递归展开（如 美 = ⿱丷㺯、㺯 = ⿱王大 得到 王，最多 3 层），两趟答案取并集，基线中的答案不会因换源丢失。
 3. **笔画区间切分**：按书写顺序把子部件映射到连续笔画区间；遇到唯一未知部件位于首或尾时，按剩余笔画数顺延。
 4. **字形验证**：把候选区间渲染为 128 px 位图，与部件独立字形各裁到墨迹包围盒、缩放到 64×64，双方膨胀 5 px 后计算双向覆盖率 F1，低于 0.70 丢弃。绘画顺序与字形不符的交叠结构（如 束、酉 的后续部件）会在这一步被淘汰。
-5. **人工复核**：`tools/contact_sheet.py` 输出「字内笔画子集 vs 独立部件字形」对照图至 `tools/review/`；复核否决的 `(大字, 部件)` 对记入 `BLOCK`。
+5. **人工复核**：`tools/contact_sheet.py` 输出「字内笔画子集 vs 独立部件字形」对照图至 `tools/review/`；复核否决的 `(大字, 部件)` 对记入 `BLOCK`。yi-bai 候选第一轮复核否决 瘦→囗、雨→冫、德→囗（德→囗 同时去掉经其递归得到的 德→冂）。
 6. **横画规则**：按中线几何判定简单横画（起点到终点 x 增大、|Δy| ≤ 0.22|Δx|、路径长 ≤ 1.25|Δx|、Δx ≥ 40）；单横为「一」，同字两横为「二」，三横为「三」，每种组合都作为等价组成方式。
 7. **数据导出**：`tools/emit_data.py` 生成关卡答案（打乱顺序并保证本字答案排在末尾）、去重字形数据，以及字库元信息（拼音、常用字/部件稀有度、拆解来源、出现关卡、英文释义）。
 

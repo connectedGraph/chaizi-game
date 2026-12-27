@@ -10,7 +10,10 @@ from pypinyin import lazy_pinyin
 import build_levels as B
 import verify_glyph as V
 
-GFX, DIC, IDS = B.GFX, B.DIC, B.IDS
+GFX, DIC, IDS, YB = B.GFX, B.DIC, B.IDS, B.YB
+SRC_RANK = {'cjkvi': 1, 'yibai': 0, 'mkh': 0}
+PREFER_BASE = ('cjkvi', 'mkh')
+PREFER_ALL = ('cjkvi', 'mkh', 'yibai')
 
 STOP = set('丨丶丿乀乁亅乛丶丿乀乁亅乛㇀㇁㇂㇃㇄㇅㇆㇇㇈㇉㇊㇋㇌㇍㇎㇏㇐㇑㇒㇓㇔㇕㇖㇗㇘㇙㇚㇛')
 THRESH = 0.70
@@ -34,6 +37,8 @@ BLOCK = {
     ('神', '口'), ('精', '二'), ('神', '二'), ('整', '木'), ('整', '上'),
     ('卷', '二'), ('香', '口'), ('律', '二'), ('真', '二'), ('香', '二'), ('定', '二'),
     ('瓜', '厶'),
+    # third review round (yi-bai expanded candidates)
+    ('瘦', '囗'), ('雨', '冫'), ('德', '囗'),
 }
 
 def is_radical_block(ch):
@@ -50,12 +55,60 @@ def count_of(node):
         return None
     return sum(cs)
 
+def _count_known(node):
+    if isinstance(node, str):
+        return scount(node) or 0
+    return sum(_count_known(k) for k in node[1:])
+
+def _expand_node(node, depth, seen):
+    """Replace leaves missing from graphics.txt with their own yi-bai IDS when possible."""
+    if isinstance(node, str):
+        if node in GFX:
+            return node
+        if depth > 0 and node in YB and node not in seen:
+            for s in YB[node]:
+                try:
+                    n2 = B.parse_ids(s)
+                except Exception:
+                    continue
+                if isinstance(n2, str):
+                    continue
+                r = _expand_node(n2, depth - 1, seen | {node})
+                if _count_known(r) > 0:
+                    return r
+        return node
+    return (node[0],) + tuple(_expand_node(k, depth, seen) for k in node[1:])
+
+def _ser(node):
+    if isinstance(node, str):
+        return node
+    return node[0] + ''.join(_ser(k) for k in node[1:])
+
+_YB_EXP = {}
+def yibai_candidates(ch):
+    if ch not in _YB_EXP:
+        res = []
+        for s in YB.get(ch, []):
+            try:
+                node = B.parse_ids(s)
+            except Exception:
+                continue
+            e = s if isinstance(node, str) else _ser(_expand_node(node, 3, {ch}))
+            if e and e not in res:
+                res.append(e)
+        _YB_EXP[ch] = res
+    return _YB_EXP[ch]
+
 def candidates(ch):
     out = [('cjkvi', s) for s in IDS.get(ch, [])]
     d = DIC.get(ch, {}).get('decomposition')
     if d:
         out.append(('mkh', d))
     return out
+
+def candidates_all(ch):
+    # order matters for ties: baseline sources first, yi-bai last
+    return candidates(ch) + [('yibai', s) for s in yibai_candidates(ch)]
 
 def score_decomp(ch, s):
     try:
@@ -77,9 +130,9 @@ def score_decomp(ch, s):
         return 40, n
     return None
 
-def choose_decomp(ch, prefer=('cjkvi', 'mkh')):
+def choose_decomp(ch, prefer=PREFER_BASE, cands=None):
     best = None
-    for src, s in candidates(ch):
+    for src, s in (cands or candidates)(ch):
         r = score_decomp(ch, s)
         if not r:
             continue
@@ -117,13 +170,13 @@ def sim(big, idxs, comp):
         SIM_CACHE[key] = V.similarity(big, idxs, comp)
     return SIM_CACHE[key]
 
-def walk(big, node, start, count, depth, trail, src, out, meta, maxdepth=5):
+def walk(big, node, start, count, depth, trail, src, out, meta, maxdepth=5, cands=None, prefer=PREFER_BASE):
     cr = child_ranges(node, start, count)
     if cr is None:
         return
     for kid, st, c in cr:
         if not isinstance(kid, str):
-            walk(big, kid, st, c, depth, trail, src, out, meta, maxdepth)
+            walk(big, kid, st, c, depth, trail, src, out, meta, maxdepth, cands, prefer)
             continue
         label = kid
         if not label or label in ('？', '?', '①', '②') or label in trail:
@@ -143,11 +196,11 @@ def walk(big, node, start, count, depth, trail, src, out, meta, maxdepth=5):
         meta.setdefault('parents', {})[(label, st, c)] = parent_char
         if depth + 1 >= maxdepth:
             continue
-        ch_choice = choose_decomp(label)
+        ch_choice = choose_decomp(label, prefer=prefer, cands=cands)
         if ch_choice is None:
             continue
         src2, seq2, n2 = ch_choice
-        walk(big, n2, st, c, depth + 1, trail + (label,), src2, out, meta, maxdepth)
+        walk(big, n2, st, c, depth + 1, trail + (label,), src2, out, meta, maxdepth, cands, prefer)
 
 def pinyin_of(ch):
     if ch in PY_FIX:
@@ -169,11 +222,7 @@ def stroke_features(g):
         res.append({'dx': round(dx, 1), 'dy': round(dy, 1), 'len': round(pl, 1), 'h': simple_h})
     return res
 
-def build_level(phrase, maxdepth=5):
-    """Return (answers, horizontal_strokes_per_char, details).
-
-    answers: {label: {'alts': set, 'src': str}} where an alt is (ci, st, c) or a tuple of them.
-    """
+def _collect(phrase, cands_fn, prefer, maxdepth=5):
     chars = list(phrase)
     answers = {}
     for ci, ch in enumerate(chars):
@@ -183,14 +232,14 @@ def build_level(phrase, maxdepth=5):
         answers.setdefault(ch, {'alts': set(), 'src': '本字'})
         answers[ch]['alts'].add((ci, 0, n))
         cands = []
-        for src, s in candidates(ch):
+        for src, s in cands_fn(ch):
             r = score_decomp(ch, s)
             if not r:
                 continue
             score, node = r
             out = {}; meta = {}
-            walk(ch, node, 0, n, 0, (ch,), src, out, meta, maxdepth)
-            cands.append((len(out), 1 if src == 'cjkvi' else 0, src, s, out, meta))
+            walk(ch, node, 0, n, 0, (ch,), src, out, meta, maxdepth, cands=cands_fn, prefer=prefer)
+            cands.append((len(out), SRC_RANK.get(src, 0), src, s, out, meta))
         if not cands:
             continue
         cands.sort(key=lambda t: (t[0], t[1]), reverse=True)
@@ -210,6 +259,24 @@ def build_level(phrase, maxdepth=5):
             for combo in itertools.combinations(hs, k):
                 key = '二' if k == 2 else '三'
                 answers.setdefault(key, {'alts': set(), 'src': '笔画'})['alts'].add(tuple((ci, i, 1) for i in combo))
+    return answers, hstrokes
+
+def build_level(phrase, maxdepth=5):
+    """Return (answers, horizontal_strokes_per_char, details).
+
+    Two passes are merged: the baseline sources (cjkvi + makemeahanzi) keep the
+    existing table, and the yi-bai IDS pass (with variant-leaf expansion) adds
+    the components it can verify. answers: {label: {'alts': set, 'src': str}}
+    where an alt is (ci, st, c) or a tuple of them.
+    """
+    base, hstrokes = _collect(phrase, candidates, PREFER_BASE, maxdepth)
+    full, _ = _collect(phrase, candidates_all, PREFER_ALL, maxdepth)
+    answers = base
+    for label, v in full.items():
+        if label not in answers:
+            answers[label] = {'alts': set(v['alts']), 'src': v['src']}
+        else:
+            answers[label]['alts'] |= v['alts']
     details = []
     for label, v in answers.items():
         for alt in v['alts']:

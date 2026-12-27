@@ -1,6 +1,6 @@
 # 拆字大王（chaizi-game）
 
-浏览器端汉字拆字游戏：玩家在扑克牌式字卡上点选大字里的笔画，拼出藏在其中的汉字。v1 提供 3 章 12 关梗词关卡与 9 关加练池（共 21 句、177 个可收集汉字），并具备计时与连击计分、三星评价、三级提示、字库收集册、12 项成就、每日一题与在线排行榜、PWA 离线运行。
+浏览器端汉字拆字游戏：玩家在扑克牌式字卡上点选大字里的笔画，拼出藏在其中的汉字。v1 提供 3 章 12 关梗词关卡与 9 关加练池（共 21 句、180 个可收集汉字），并具备计时与连击计分、三星评价、三级提示、字库收集册、12 项成就、每日一题与在线排行榜、PWA 离线运行。
 
 **在线试玩**：<https://connectedgraph.github.io/chaizi-game/>　|　**仓库**：<https://github.com/connectedGraph/chaizi-game>
 
@@ -58,7 +58,7 @@ npm run dev               # 终端 2：Web 开发服，http://127.0.0.1:5280（/
 - 关卡按顺序解锁；每关答案数 7–27，使用 9 列答案格；超过 27 个自动改为 10 列。
 
 ### 字库收集册与成就
-- 字库收录全部 177 个可收集字符：常用字与部件（金边标记、稀有）两类；支持按全部 / 已收录 / 未收录 / 部件筛选；详情展示拼音、拆解来源、出现关卡、英文释义与收录日期。
+- 字库收录全部 180 个可收集字符：常用字与部件（金边标记、稀有）两类；支持按全部 / 已收录 / 未收录 / 部件筛选；详情展示拼音、拆解来源、出现关卡、英文释义与收录日期。
 - 12 项成就覆盖通关、星数、连击、收录量、每日连胜、零提示通关与累计找出数，结算时自动解锁并在过关面板提示。
 
 ### 每日一题与排行榜
@@ -96,7 +96,7 @@ npm run shots             # 重新生成 README 截图到 docs/screenshots（需
 ## 关卡数据与重新生成
 
 ```bash
-bash tools/fetch_data.sh          # 下载三份原始数据到 tools/.cache（已存在则跳过）
+bash tools/fetch_data.sh          # 下载四份原始数据到 tools/.cache（已存在则跳过）
 python3 tools/contact_sheet.py    # 生成复核对照图到 tools/review/sheet-<短语>.png
 python3 tools/emit_data.py        # 生成 packages/data/data/*.json
 npm run build                     # 数据内联进前端产物
@@ -110,6 +110,7 @@ npm run build                     # 数据内联进前端产物
 | --- | --- | --- |
 | 笔画轮廓、中线、拼音、部件拆分、英文释义 | [skishore/makemeahanzi](https://github.com/skishore/makemeahanzi)（`graphics.txt`、`dictionary.txt`） | 图形部分源自文鼎字体，Arphic Public License；词典部分源自 Unihan / CJKlib |
 | IDS 序列 | [cjkvi/cjkvi-ids](https://github.com/cjkvi/cjkvi-ids)（`ids.txt`） | 基于 CHISE IDS Database，分发前自行核对 |
+| IDS 备选序列与变体拆法 | [yi-bai/ids](https://github.com/yi-bai/ids)（`ids_lv1.txt`） | MIT，见 `packages/data/licenses/LICENSE-yi-bai-ids.txt` |
 
 项目源代码以 MIT 许可发布，见 `LICENSE`。`packages/data/data` 中的字形轮廓、拼音、部件拆分与英文释义派生自上表上游数据，沿用其各自许可，许可原文见 `packages/data/licenses/`。
 
